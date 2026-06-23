@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直营B商分润点位测算</title>
+    <style>
+        :root {
+            --primary-color: #ff6b35;
+            --secondary-color: #f7c59f;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #e0e0e0;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a2e;
+                --card-bg: #16213e;
+                --text-color: #eaeaea;
+                --border-color: #0f3460;
+                --secondary-color: #e94560;
+            }
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--primary-color);
+            font-size: 1.8rem;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--card-bg);
+            color: var(--text-color);
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .form-group .required::after {
+            content: ' *';
+            color: var(--error-color);
+        }
+        
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: var(--text-color);
+        }
+        
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+        
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        
+        .result-item {
+            background: var(--bg-color);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .result-item.highlight {
+            background: var(--secondary-color);
+            color: var(--text-color);
+        }
+        
+        .result-label {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            opacity: 0.8;
+        }
+        
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .result-item.highlight .result-value {
+            color: var(--text-color);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 16px;
+            display: none;
+        }
+        
+        .status.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: var(--success-color);
+            display: block;
+        }
+        
+        .status.error {
+            background: rgba(244, 67, 54, 0.1);
+            color: var(--error-color);
+            display: block;
+        }
+        
+        .export-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .export-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 8px;
+            transition: all 0.3s;
+        }
+        
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .share-info {
+            background: rgba(255,255,255,0.1);
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 640px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.4rem;
+            }
+            
+            .card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚲 直营B商分润点位测算</h1>
+        
+        <div class="card">
+            <div class="card-title">📋 基础信息</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="required">拓展区域ID</label>
+                    <input type="text" id="region_id" placeholder="请输入区域ID">
+                </div>
+                <div class="form-group">
+                    <label class="required">拓展区域名称</label>
+                    <input type="text" id="region_name" placeholder="请输入区域名称">
+                </div>
+                <div class="form-group">
+                    <label class="required">切换类型</label>
+                    <input type="text" id="switch_type" placeholder="请输入切换类型">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📊 经营数据</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="required">全年预估可用车</label>
+                    <input type="number" id="annual_available_vehicles" placeholder="请输入车辆数" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">全年预估车均单</label>
+                    <input type="number" id="annual_avg_orders" placeholder="请输入车均单" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">Tipo（税后，已除1.13）</label>
+                    <input type="number" id="tipo_after_tax" placeholder="请输入Tipo" step="0.01" min="0">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">👥 人员配置</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="required">日均出勤人数</label>
+                    <input type="number" id="daily_attendance" placeholder="请输入人数" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">预估薪资/人/天（元）</label>
+                    <input type="number" id="daily_salary" placeholder="请输入日薪" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">仓库数量</label>
+                    <select id="warehouse_count">
+                        <option value="分布式">分布式</option>
+                        <option value="1">1个</option>
+                        <option value="2">2个</option>
+                        <option value="3">3个</option>
+                        <option value="4">4个</option>
+                        <option value="5">5个</option>
+                        <option value="6">6个</option>
+                        <option value="7">7个</option>
+                        <option value="8">8个</option>
+                        <option value="9">9个</option>
+                        <option value="10">10个</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🚚 车辆配置</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="required">日均三轮班次</label>
+                    <input type="number" id="daily_tri_shifts" placeholder="请输入班次" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">日均四轮班次</label>
+                    <input type="number" id="daily_quad_shifts" placeholder="请输入班次" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">三轮车费用/班次（元）</label>
+                    <input type="number" id="tri_cost_per_shift" placeholder="请输入费用" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="required">四轮车费用/班次（元）</label>
+                    <input type="number" id="quad_cost_per_shift" placeholder="请输入费用" min="0">
+                </div>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-primary" onclick="calculate()">开始测算</button>
+            <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+        </div>
+        
+        <div id="status" class="status"></div>
+        
+        <div id="results" class="results card">
+            <div class="card-title">📈 测算结果</div>
+            
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 1rem; margin-bottom: 12px;">基本信息</h3>
+                <div class="result-grid" id="basic-info"></div>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 1rem; margin-bottom: 12px;">运维成本</h3>
+                <div class="result-grid" id="cost-info"></div>
+            </div>
+            
+            <div>
+                <h3 style="font-size: 1rem; margin-bottom: 12px;">分润点位</h3>
+                <div class="result-grid" id="profit-info"></div>
+            </div>
+            
+            <div class="export-section">
+                <h3 style="margin: 0 0 16px 0;">📤 导出测算结果</h3>
+                <button class="export-btn" onclick="exportToCSV()">导出 CSV</button>
+                <button class="export-btn" onclick="exportToExcel()">导出 Excel</button>
+                <button class="export-btn" onclick="copyResult()">复制结果</button>
+                <div class="share-info">
+                    <strong>💡 分享此工具</strong><br>
+                    将此 HTML 文件上传到任意静态托管服务（如 GitHub Pages、公司服务器）即可分享<br>
+                    文件位置：<code>/Users/didi/.SmartWork/skills/direct-b-business-profit-calc/assets/static_calculator.html</code>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let calculationResult = null;
+        
+        function roundup(value) {
+            return Math.ceil(value);
+        }
+        
+        function calculateInterventionRateDispatch(orders) {
+            if (orders < 1) return 0.02;
+            if (orders < 2) return 0.05;
+            if (orders < 3) return 0.07;
+            return 0.1;
+        }
+        
+        function calculateInterventionRateArrange(orders) {
+            if (orders < 1) return 0.18;
+            if (orders < 3) return 0.16;
+            if (orders < 5) return 0.14;
+            return 0.12;
+        }
+        
+        function calculateWarehouseStaff(count) {
+            if (count === "分布式") return 1;
+            const n = parseInt(count);
+            if (n >= 1 && n <= 10) return n;
+            return 0;
+        }
+        
+        function calculateMaintenanceStaff(vehicles) {
+            if (vehicles <= 5000) return 1;
+            if (vehicles <= 7000) return 2;
+            return 3;
+        }
+        
+        function getFormData() {
+            return {
+                region_id: document.getElementById('region_id').value.trim(),
+                region_name: document.getElementById('region_name').value.trim(),
+                switch_type: document.getElementById('switch_type').value.trim(),
+                annual_available_vehicles: parseFloat(document.getElementById('annual_available_vehicles').value) || 0,
+                annual_avg_orders: parseFloat(document.getElementById('annual_avg_orders').value) || 0,
+                tipo_after_tax: parseFloat(document.getElementById('tipo_after_tax').value) || 0,
+                daily_attendance: parseFloat(document.getElementById('daily_attendance').value) || 0,
+                daily_salary: parseFloat(document.getElementById('daily_salary').value) || 0,
+                daily_tri_shifts: parseFloat(document.getElementById('daily_tri_shifts').value) || 0,
+                daily_quad_shifts: parseFloat(document.getElementById('daily_quad_shifts').value) || 0,
+                tri_cost_per_shift: parseFloat(document.getElementById('tri_cost_per_shift').value) || 0,
+                quad_cost_per_shift: parseFloat(document.getElementById('quad_cost_per_shift').value) || 0,
+                warehouse_count: document.getElementById('warehouse_count').value
+            };
+        }
+        
+        function validateForm(data) {
+            const requiredText = {
+                'region_id': '拓展区域ID',
+                'region_name': '拓展区域名称',
+                'switch_type': '切换类型'
+            };
+            
+            for (let [field, name] of Object.entries(requiredText)) {
+                if (!data[field]) return `请填写${name}`;
+            }
+            
+            const requiredPositive = {
+                'annual_available_vehicles': '全年预估可用车',
+                'annual_avg_orders': '全年预估车均单',
+                'tipo_after_tax': 'Tipo（税后）',
+                'daily_attendance': '日均出勤人数',
+                'daily_salary': '预估薪资/人/天'
+            };
+            
+            for (let [field, name] of Object.entries(requiredPositive)) {
+                if (!data[field] || data[field] <= 0) return `${name}必须大于0`;
+            }
+            
+            const vehicleFields = {
+                'daily_tri_shifts': '日均三轮班次',
+                'daily_quad_shifts': '日均四轮班次',
+                'tri_cost_per_shift': '三轮车费用/班次',
+                'quad_cost_per_shift': '四轮车费用/班次'
+            };
+            
+            const inputIds = {
+                'daily_tri_shifts': 'daily_tri_shifts',
+                'daily_quad_shifts': 'daily_quad_shifts',
+                'tri_cost_per_shift': 'tri_cost_per_shift',
+                'quad_cost_per_shift': 'quad_cost_per_shift'
+            };
+            
+            for (let [field, name] of Object.entries(vehicleFields)) {
+                const inputVal = document.getElementById(inputIds[field]).value;
+                if (inputVal === '' || inputVal === null || inputVal === undefined) {
+                    return `请填写${name}`;
+                }
+            }
+            
+            return null;
+        }
+        
+        function calculate() {
+            const data = getFormData();
+            const error = validateForm(data);
+            
+            const statusEl = document.getElementById('status');
+            if (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = error;
+                return;
+            }
+            
+            // 计算逻辑
+            const vehicles = data.annual_available_vehicles;
+            const orders = data.annual_avg_orders;
+            const tipo = data.tipo_after_tax;
+            const attendance = data.daily_attendance;
+            const salary = data.daily_salary;
+            const triShifts = data.daily_tri_shifts;
+            const quadShifts = data.daily_quad_shifts;
+            const triCost = data.tri_cost_per_shift;
+            const quadCost = data.quad_cost_per_shift;
+            
+            // 充配换电
+            const chargeStaff = roundup((vehicles * orders / 15 / 130));
+            
+            // 调度捞车
+            const dispatchRate = calculateInterventionRateDispatch(orders);
+            const dispatchStaff = roundup((vehicles * dispatchRate / 80));
+            
+            // 码放找摆
+            const arrangeRate = calculateInterventionRateArrange(orders);
+            const arrangeStaff = roundup((vehicles * arrangeRate / 120));
+            
+            // 仓管
+            const warehouseStaff = calculateWarehouseStaff(data.warehouse_count);
+            
+            // 维修
+            const maintenanceStaff = calculateMaintenanceStaff(vehicles);
+            
+            // 组长
+            const totalOpStaff = chargeStaff + dispatchStaff + arrangeStaff + warehouseStaff + maintenanceStaff;
+            const leaderStaff = roundup(totalOpStaff / 25);
+            
+            // 运维人成本
+            const totalStaff = totalOpStaff + leaderStaff;
+            const dailyLabor = Math.min(totalStaff, attendance);
+            
+            // 运维车成本
+            const actualVehicleCost = chargeStaff * triCost + dispatchStaff * quadCost;
+            const maxVehicleCost = triShifts * triCost + quadShifts * quadCost;
+            
+            let triShiftsNeeded, quadShiftsNeeded;
+            if (actualVehicleCost < maxVehicleCost) {
+                triShiftsNeeded = chargeStaff;
+                quadShiftsNeeded = dispatchStaff;
+            } else {
+                triShiftsNeeded = triShifts;
+                quadShiftsNeeded = quadShifts;
+            }
+            
+            // 分润点位
+            const denominator = vehicles * orders * tipo * 0.95;
+            const baseRate = denominator > 0 ? (dailyLabor * salary) / denominator * 100 + 3 : 0;
+            const basePoint = Math.round(baseRate * 0.5) / 100 * 100;
+            const assessmentPoint = Math.round(baseRate * 0.5) / 100 * 100;
+            const totalPoint = basePoint + assessmentPoint;
+            
+            calculationResult = {
+                input: data,
+                charge_staff: chargeStaff,
+                dispatch_staff: dispatchStaff,
+                arrange_staff: arrangeStaff,
+                warehouse_staff: warehouseStaff,
+                maintenance_staff: maintenanceStaff,
+                leader_staff: leaderStaff,
+                daily_labor_estimate: dailyLabor,
+                tri_shifts_needed: triShiftsNeeded,
+                quad_shifts_needed: quadShiftsNeeded,
+                base_rate: Math.round(baseRate * 100) / 100,
+                base_point: Math.round(basePoint * 100) / 100,
+                assessment_point: Math.round(assessmentPoint * 100) / 100,
+                total_point: Math.round(totalPoint * 100) / 100
+            };
+            
+            displayResults();
+            
+            statusEl.className = 'status success';
+            statusEl.textContent = '测算完成！';
+        }
+        
+        function displayResults() {
+            const resultsEl = document.getElementById('results');
+            resultsEl.classList.add('show');
+            
+            const input = calculationResult.input;
+            
+            document.getElementById('basic-info').innerHTML = `
+                <div class="result-item"><div class="result-label">拓展区域ID</div><div class="result-value">${input.region_id}</div></div>
+                <div class="result-item"><div class="result-label">拓展区域名称</div><div class="result-value">${input.region_name}</div></div>
+                <div class="result-item"><div class="result-label">切换类型</div><div class="result-value">${input.switch_type}</div></div>
+                <div class="result-item"><div class="result-label">全年预估可用车</div><div class="result-value">${input.annual_available_vehicles}</div></div>
+                <div class="result-item"><div class="result-label">全年预估车均单</div><div class="result-value">${input.annual_avg_orders}</div></div>
+                <div class="result-item"><div class="result-label">Tipo（税后）</div><div class="result-value">${input.tipo_after_tax}</div></div>
+            `;
+            
+            document.getElementById('cost-info').innerHTML = `
+                <div class="result-item"><div class="result-label">日均人力预估</div><div class="result-value">${calculationResult.daily_labor_estimate}人</div></div>
+                <div class="result-item"><div class="result-label">需求三轮班次</div><div class="result-value">${calculationResult.tri_shifts_needed}</div></div>
+                <div class="result-item"><div class="result-label">需求四轮班次</div><div class="result-value">${calculationResult.quad_shifts_needed}</div></div>
+            `;
+            
+            document.getElementById('profit-info').innerHTML = `
+                <div class="result-item highlight"><div class="result-label">基础点位</div><div class="result-value">${calculationResult.base_point.toFixed(2)}%</div></div>
+                <div class="result-item highlight"><div class="result-label">考核点位</div><div class="result-value">${calculationResult.assessment_point.toFixed(2)}%</div></div>
+                <div class="result-item highlight" style="background: var(--primary-color); color: white;"><div class="result-label">综合点位</div><div class="result-value" style="color: white;">${calculationResult.total_point.toFixed(2)}%</div></div>
+            `;
+            
+            resultsEl.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function resetForm() {
+            document.querySelectorAll('input').forEach(input => input.value = '');
+            document.getElementById('warehouse_count').value = '分布式';
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('status').className = 'status';
+            document.getElementById('status').textContent = '';
+            calculationResult = null;
+        }
+        
+        function exportToCSV() {
+            if (!calculationResult) return;
+            
+            const input = calculationResult.input;
+            const headers = ['字段', '值'];
+            const rows = [
+                ['拓展区域ID', input.region_id],
+                ['拓展区域名称', input.region_name],
+                ['切换类型', input.switch_type],
+                ['全年预估可用车', input.annual_available_vehicles],
+                ['全年预估车均单', input.annual_avg_orders],
+                ['Tipo（税后）', input.tipo_after_tax],
+                ['日均出勤人数', input.daily_attendance],
+                ['预估薪资/人/天', input.daily_salary],
+                ['日均三轮班次', input.daily_tri_shifts],
+                ['日均四轮班次', input.daily_quad_shifts],
+                ['三轮车费用/班次', input.tri_cost_per_shift],
+                ['四轮车费用/班次', input.quad_cost_per_shift],
+                ['仓库数量', input.warehouse_count],
+                ['', ''],
+                ['测算结果', ''],
+                ['日均人力预估', calculationResult.daily_labor_estimate + '人'],
+                ['需求三轮班次', calculationResult.tri_shifts_needed],
+                ['需求四轮班次', calculationResult.quad_shifts_needed],
+                ['基础点位', calculationResult.base_point.toFixed(2) + '%'],
+                ['考核点位', calculationResult.assessment_point.toFixed(2) + '%'],
+                ['综合点位', calculationResult.total_point.toFixed(2) + '%']
+            ];
+            
+            let csv = '\uFEFF' + headers.join(',') + '\n';
+            rows.forEach(row => {
+                csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `分润测算_${input.region_id}_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+        
+        function exportToExcel() {
+            exportToCSV(); // 简化处理，CSV可以用Excel打开
+        }
+        
+        function copyResult() {
+            if (!calculationResult) return;
+            
+            const input = calculationResult.input;
+            const text = `直营B商分润点位测算结果
+
+【基本信息】
+拓展区域：${input.region_name} (${input.region_id})
+切换类型：${input.switch_type}
+全年预估可用车：${input.annual_available_vehicles}
+全年预估车均单：${input.annual_avg_orders}
+Tipo（税后）：${input.tipo_after_tax}
+
+【测算结果】
+日均人力预估：${calculationResult.daily_labor_estimate}人
+需求三轮班次：${calculationResult.tri_shifts_needed}
+需求四轮班次：${calculationResult.quad_shifts_needed}
+
+【分润点位】
+基础点位：${calculationResult.base_point.toFixed(2)}%
+考核点位：${calculationResult.assessment_point.toFixed(2)}%
+综合点位：${calculationResult.total_point.toFixed(2)}%`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('测算结果已复制到剪贴板！');
+            }).catch(() => {
+                alert('复制失败，请手动复制');
+            });
+        }
+    </script>
+</body>
+</html>
